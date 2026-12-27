@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://13819c.playfabapi.com; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Monk Dunk control panel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23ff8a2a'/%3E%3Cpath d='M8 0v16M0 8h16M3 1q4 7 0 14M13 1q-4 7 0 14' stroke='%23170f0a' fill='none'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#140e0a;--side:#1b130d;--card:#221810;--card2:#2b1f15;--line:#3d2c1d;--ink:#f6ead9;--dim:#b39d85;--orange:#ff8a2a;--green:#5fe46b;--red:#ff5a4f;--yellow:#ffc83d;--blue:#6fc4ff;--r:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2,h3,.px{font-family:Silkscreen,ui-monospace,monospace;font-weight:400;letter-spacing:-.02em;margin:0;line-height:1.15}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card2);border-radius:8px;padding:.5rem .85rem;min-height:40px}
+button:hover{border-color:var(--orange)}
+button:disabled{opacity:.5;cursor:default}
+button.go{background:var(--orange);border-color:var(--orange);color:#1d1006;font-weight:700}
+button.bad{background:#4a1712;border-color:#83281f;color:#ffd9d5}
+button.bad:hover{border-color:var(--red)}
+button.link{background:none;border:0;padding:0;min-height:0;color:var(--ink);text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+button.link:hover{text-decoration-color:var(--orange)}
+input,select{background:#120c08;border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem;min-height:40px;width:100%}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+label{display:block;color:var(--dim);font-size:.9rem;margin-bottom:.25rem}
+/* the door */
+#door{min-height:100dvh;display:grid;place-items:center;padding:1.5rem}
+#door form{width:min(100%,24rem);background:var(--card);border:3px solid var(--yellow);border-radius:14px;padding:1.75rem;display:grid;gap:1rem}
+#door h1{font-size:1.9rem;color:var(--orange)}
+#code{font:2rem/1 Silkscreen,ui-monospace,monospace;letter-spacing:.35em;text-align:center;padding:.9rem .2rem .9rem .6rem}
+.msg{min-height:1.4em;color:var(--yellow)}
+/* the panel */
+#app{display:grid;grid-template-columns:14rem 1fr;min-height:100dvh}
+nav{background:var(--side);border-right:1px solid var(--line);padding:1.1rem .7rem;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:.15rem;overflow:auto}
+nav h1{font-size:1.25rem;color:var(--orange);padding:.2rem .6rem 1rem}
+nav button{border:0;background:none;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:.5rem;color:var(--dim)}
+nav button:hover{background:var(--card);color:var(--ink)}
+nav button[aria-current=page]{background:var(--card2);color:var(--ink);box-shadow:inset 3px 0 var(--orange)}
+nav .n{background:var(--red);color:#1b0503;font-weight:700;font-size:.8rem;border-radius:99px;padding:.05rem .5rem}
+nav .last{margin-top:auto}
+main{padding:1.5rem clamp(1rem,3vw,2.2rem) 4rem;min-width:0;max-width:76rem}
+header{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:1.2rem}
+header h2{font-size:1.6rem}
+.tools{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.tools input{width:17rem;max-width:100%}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.7rem;margin-bottom:1.6rem}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.9rem 1rem;text-align:left;display:block;min-height:0}
+.tile b{display:block;font:400 2rem/1.1 Silkscreen,ui-monospace,monospace}.tile span{color:var(--dim)}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:1.6rem;align-items:start}
+section h3{font-size:1.05rem;margin-bottom:.6rem;color:var(--yellow)}
+.list{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card)}
+.row{display:flex;gap:.4rem 1rem;align-items:center;padding:.65rem .9rem;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-child{border-top:0}
+.row .grow{flex:1 1 14rem;min-width:0;overflow-wrap:anywhere}.row small,.dim{color:var(--dim)}.row small{display:block;font-size:.9rem}
+.row .when{color:var(--dim);white-space:nowrap;min-width:5.5rem}
+.tag{display:inline-block;border-radius:5px;padding:.05rem .45rem;font-size:.85rem;font-weight:700;background:var(--card2);border:1px solid var(--line);white-space:nowrap}
+.tag.g{color:var(--green)}.tag.r{color:var(--red)}.tag.y{color:var(--yellow)}.tag.b{color:var(--blue)}
+.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;background:#5c4a39;margin-right:.45rem}.dot.on{background:var(--green)}
+.empty{padding:1.6rem 1rem;color:var(--dim);text-align:center}
+.servers{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.8rem}
+.srv{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.9rem 1rem}
+.srv h3{font-size:1.15rem;display:flex;justify-content:space-between;gap:.5rem;align-items:center;color:var(--ink)}
+.srv ul{list-style:none;margin:.7rem 0 0;padding:0;display:grid;gap:.35rem}.srv li{display:flex;justify-content:space-between;gap:.6rem}
+/* one player */
+dialog{background:var(--side);color:var(--ink);border:1px solid var(--line);padding:0}
+dialog::backdrop{background:#0a0603cc}
+#who{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(100vw,34rem);border-width:0 0 0 1px;overflow:auto}
+#who .in{padding:1.3rem 1.3rem 3rem;display:grid;gap:1.3rem}
+#who h2{font-size:1.5rem;overflow-wrap:anywhere}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.facts div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem}.facts b{display:block;font-size:1.15rem}.facts span{color:var(--dim);font-size:.88rem}
+.act{display:grid;gap:.6rem;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.9rem}
+.act h3{font-size:1rem;color:var(--yellow)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.btns{display:flex;gap:.5rem;flex-wrap:wrap}
+code{font-size:.9rem;color:var(--dim);overflow-wrap:anywhere}
+#sure{border-radius:14px;width:min(92vw,25rem);padding:1.4rem}#sure p{margin:.6rem 0 1.2rem}
+#toast{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%);background:var(--ink);color:#1b120b;font-weight:700;border-radius:99px;padding:.6rem 1.2rem;max-width:90vw;z-index:9}
+#toast.bad{background:var(--red)}
+[hidden]{display:none!important}
+@media(max-width:760px){#app{display:block}nav{position:sticky;height:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:.5rem;z-index:3}nav h1{display:none}nav button{white-space:nowrap;flex:none}nav button[aria-current=page]{box-shadow:inset 0 -3px var(--orange)}nav .last{margin:0}.two{grid-template-columns:1fr}.tools input{width:100%}#who{width:100vw}}
+@media(prefers-reduced-motion:no-preference){#who[open]{animation:in .18s ease-out}@keyframes in{from{transform:translateX(2rem);opacity:0}}}
+</style>
+</head>
+<body>
+<div id="door"><form autocomplete="off">
+  <h1>Monk Dunk</h1>
+  <div><label for="code">Your code</label><input id="code" type="password" inputmode="numeric" maxlength="16" autocomplete="off" autofocus></div>
+  <button class="go">Open the panel</button>
+  <div class="msg" role="status"></div>
+</form></div>
+<div id="app" hidden><nav aria-label="Panel"><h1>Monk Dunk</h1></nav><main></main></div>
+<dialog id="who" aria-label="Player"></dialog><dialog id="sure"></dialog><div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+const API = "https://13819c.playfabapi.com", TITLE = "13819C";
+const ITEMS = {"items":[["santahat","Santa Hat"],["prophat","Propeller Hat"],["beanie","Beanie"],["afro","Afro"],["headphones","Headphones"],["trafficcone","Traffic Cone"],["coconut","Half Coconut"],["watermelon","Half Watermelon"],["ogbadge","OG Badge"],["cap","Court Cap"],["crown","Golden Crown"],["shades","Cool Shades"],["chain","Gold Chain"],["witchhat","Witch Hat"],["wristband","Wristbands"],["TopHat","Top Hat"],["chefhat","Chef Hat"],["fedora","Fedora"],["bushybrows","Bushy Eyebrows"],["bluemohawk","Blue Mohawk"],["unicornhorn","Unicorn Horn"],["wings","Wings"],["bugeyes","Bug Eyes"],["derpyeyes","Derpy Eyes"],["nyhat","Party Hat"],["nyglasses","2027 Glasses"],["nysparkler","Sparkler"],["nyjersey","New Year Jersey"],["wncrown","Ice Crown"],["wnface","Frozen Face"],["wnicicle","Icicle"],["wngloves","Winter Gloves"],["wnjersey","Winter Jersey"],["eabadge","Early Access Badge"],["eacap","Backwards Cap"],["eapack","Backpack"]],"skins":[["blacktop","Blacktop"],["oldschool","Old School"],["mintcourt","Mint Court"],["hazard","Caution Tape"],["streetcamo","Street Camo"],["graffiti","Graffiti"],["chrome","Chrome"],["solidgold","Solid Gold"],["bananaball","Banana Split"],["husk","Coconut Husk"],["melon","Melon Baller"],["tiger","Tiger Stripe"],["leopard","Leopard"],["dartfrog","Dart Frog"],["toucan","Toucan"],["glowshroom","Glow Shroom"],["jungleking","Jungle King"],["moonrock","Moon Rock"],["redplanet","Red Planet"],["gasgiant","Gas Giant"],["icegiant","Ice Giant"],["nebula","Nebula"],["aliengoo","Alien Goo"],["blackhole","Black Hole"],["bubblegum","Bubblegum"],["cookie","Choc Chip"],["mintchip","Mint Chip"],["sprinkles","Sprinkle Glaze"],["candycane","Candy Cane"],["cottoncandy","Cotton Candy"],["birthday","Birthday Cake"],["lava","Molten"],["frozen","Frozen"],["storm","Thunderstorm"],["toxic","Toxic Spill"],["phoenix","Phoenix"],["galaxy","Galaxy Gold"],["earlyaccess","Early Access"],["newyear27","Midnight 2027"],["snowfall","Snowfall"]],"bundles":[["early_access_bundle","Early Access Bundle"],["new_years_bundle_2027","New Year's Bundle"],["winter_bundle","Winter Bundle"]]};
+const PRICE = {early_access_bundle: 2.99, new_years_bundle_2027: 4.99, winter_bundle: 4.99};
+const ROLES = [["", "Player"], ["jrmod", "Jr. Mod"], ["moderator", "Moderator"], ["admin", "Admin"], ["coowner", "Co-owner"]];
+const BANS = [[10, "10 minutes"], [60, "1 hour"], [1440, "1 day"], [4320, "3 days"], [10080, "7 days"], [43200, "30 days"], [0, "Forever"]], MUTES = [[10, "10 minutes"], [60, "1 hour"], [1440, "1 day"], [10080, "7 days"]];
+const nameOfItem = {}; for (const k of ["items", "skins", "bundles"]) for (const [i, n] of ITEMS[k]) nameOfItem[i] = n;
+
+// everything from players goes on the page as plain text, never as HTML
+const $ = s => document.querySelector(s);
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in props || {}) { const v = props[k]; if (v === undefined || v === false) continue; if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "class") e.className = v; else e.setAttribute(k, v === true ? "" : v); }
+  for (const c of kids.flat(9)) if (c !== null && c !== undefined && c !== false) e.append(c); return e;
+}
+let toastT; function toast(t, bad) { const e = $("#toast"); e.textContent = t; e.className = bad ? "bad" : ""; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 3500); }
+
+// ---- talking to the game's server
+let ticket = "", me = "", skew = 0;
+function browserKey() { let k; try { k = localStorage.getItem("monk-panel-key"); } catch (e) {} if (!/^[0-9a-f]{64}$/.test(k || "")) { k = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, "0")).join(""); try { localStorage.setItem("monk-panel-key", k); } catch (e) {} } return k; }
+async function post(path, body) {
+  let r; try { r = await fetch(API + path, {method: "POST", headers: {"Content-Type": "application/json", ...(ticket ? {"X-Authorization": ticket} : {})}, body: JSON.stringify(body)}); } catch (e) { throw Error("No internet, or the server is down."); }
+  const j = await r.json().catch(() => ({})); if (j.code !== 200) { const e = Error(j.errorMessage || "The server said no (" + r.status + ")."); e.kind = j.error; throw e; } return j.data;
+}
+async function signIn() { const d = await post("/Client/LoginWithCustomID", {TitleId: TITLE, CustomId: "panel-" + browserKey(), CreateAccount: true}); ticket = d.SessionTicket; me = d.PlayFabId; }
+async function ask(what, args) {
+  if (!ticket) await signIn(); let d; const body = {FunctionName: "monkPanel", FunctionParameter: {...args, do: what}};
+  try { d = await post("/Client/ExecuteCloudScript", body); } catch (e) { if (!/NotAuthenticated|InvalidSessionTicket|ExpiredAuthToken/.test(e.kind || "")) throw e; ticket = ""; await signIn(); d = await post("/Client/ExecuteCloudScript", body); }
+  if (d.Error) throw Error(d.Error.Error === "CloudScriptNotFound" ? "The new server script is not on PlayFab yet." : "Server script: " + (d.Error.Message || d.Error.Error));
+  const r = d.FunctionResult || {}; if (r.now) skew = r.now - Date.now() / 1000;
+  if (what !== "login" && (r.answer === "CODE" || r.answer === "WAITING")) { lock(r.answer === "CODE" ? "Type your code again." : "This browser has to be approved first."); throw Error(""); }
+  return r;
+}
+async function act(what, args, said) { try { const r = await ask(what, args); if (r.answer !== "OK") { toast(r.answer, true); return false; } toast(said); return true; } catch (e) { if (e.message) toast(e.message, true); return false; } }
+
+// ---- the door
+const msg = $("#door .msg"); let timer;
+function lock(t) { clearInterval(timer); $("#who").close(); $("#app").hidden = true; $("#door").hidden = false; msg.textContent = t || ""; $("#code").value = ""; $("#code").focus(); }
+function browserName() { const u = navigator.userAgent, b = /OculusBrowser/.test(u) ? "Quest" : /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Firefox/.test(u) ? "Firefox" : /Chrome/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "Browser"; const o = /iPhone|iPad/.test(u) ? "iPhone or iPad" : /Android/.test(u) ? "Android" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "Mac" : /CrOS/.test(u) ? "Chromebook" : "computer"; return b + " on " + o; }
+$("#door form").addEventListener("submit", async ev => {
+  ev.preventDefault(); const b = $("#door button"), code = $("#code").value.trim(); if (!code) return; b.disabled = true; msg.textContent = "Checking...";
+  try {
+    const r = await ask("login", {code, name: browserName()});
+    if (r.answer === "OK") { $("#door").hidden = true; $("#app").hidden = false; msg.textContent = ""; open(tab); clearInterval(timer); timer = setInterval(() => { if (!document.hidden && (tab === "home" || tab === "servers") && !$("#who").open) open(tab, true); }, 30000); }
+    else msg.textContent = r.answer === "WRONG" ? "Wrong code. " + (r.left > 0 ? r.left + (r.left === 1 ? " try" : " tries") + " left." : "Locked for 15 minutes.") : r.answer === "LOCKED" ? "Too many wrong codes. Try again in " + r.minutes + " min." : r.answer === "WAITING" ? "Right code, but this browser is new. Open the panel in the browser you used first, go to Browsers and approve this one. Then type the code here again." : r.answer;
+  } catch (e) { msg.textContent = e.message; }
+  $("#code").value = ""; b.disabled = false;
+});
+
+// ---- small things
+const now = () => Date.now() / 1000 + skew;
+function ago(t) { const s = Math.max(0, now() - t); return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : Math.floor(s / 86400) + " d ago"; }
+function span(m) { m = Number(m); return !m ? "" : m < 60 ? m + " min" : m < 1440 ? +(m / 60).toFixed(1) + " h" : +(m / 1440).toFixed(1) + " days"; }
+const when = t => h("span", {class: "when", title: new Date(t * 1000).toLocaleString()}, ago(t));
+const who = (id, name) => id ? h("button", {class: "link", onclick: () => player(id)}, name || id) : h("span", {}, name || "");
+const cap = s => s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : "";
+const list = (rows, empty) => h("div", {class: "list"}, rows.length ? rows : h("div", {class: "empty"}, empty));
+const pick = (id, opts, sel) => h("select", {id}, opts.map(([v, t]) => h("option", {value: v, selected: String(v) === String(sel)}, t)));
+function sure(title, text, yes, bad) { return new Promise(res => { const d = $("#sure"), end = v => { d.close(); res(v); }; d.replaceChildren(h("h3", {}, title), h("p", {}, text), h("div", {class: "btns"}, h("button", {class: bad ? "bad" : "go", onclick: () => end(true)}, yes), h("button", {onclick: () => end(false)}, "Cancel"))); d.oncancel = () => res(false); d.showModal(); }); }
+
+const cheat = l => /^ANTI-CHEAT/.test(l[2].split("|")[1] || "");
+const reportRow = (l, full) => { const [t, why, room, priv, by] = l[2].split("|"); return h("div", {class: "row"}, when(+t), h("div", {class: "grow"}, who(l[0], l[1]), " reported for ", h("b", {}, cap(why)), h("small", {}, [room && "Lobby " + room + (priv === "1" ? " (private)" : ""), by && "by " + by].filter(Boolean).join(", "))), l[3] ? h("span", {class: "tag g"}, "Handled") : full && h("button", {onclick: async () => { if (await act("done", {id: l[0], what: "reports"}, "Marked as handled.")) open(tab, true); }}, "Mark handled")); };
+const flagRow = (l, full, old) => { const f = l[2].split("|"), why = old ? f[1].replace("ANTI-CHEAT: ", "") : f[1]; return h("div", {class: "row"}, when(+f[0]), h("div", {class: "grow"}, who(l[0], l[1]), " was removed for ", h("b", {}, cap(why)), h("small", {}, f[2] ? "Lobby " + f[2] : "")), l[3] ? h("span", {class: "tag g"}, "Handled") : full && h("button", {onclick: async () => { if (await act("done", {id: l[0], what: old ? "reports" : "flags"}, "Marked as handled.")) open(tab, true); }}, "Mark handled")); };
+const buyRow = l => { const [t, sku, price] = l[2].split("|"); return h("div", {class: "row"}, when(+t), h("div", {class: "grow"}, who(l[0], l[1]), " bought the ", h("b", {}, nameOfItem[sku] || sku)), h("b", {}, price || "$" + PRICE[sku])); };
+function logRow(line) { const [t, kind, what, name, id, room, byId, by] = line.split("|"), m = what.match(/^(BAN|KICK|MUTE|UNMUTE) ?(\d+)?$/); const site = byId === "WEBSITE"; const text = m ? {BAN: "banned", KICK: "kicked", MUTE: "muted", UNMUTE: "unmuted"}[m[1]] : /^PUNCH/.test(what) ? "punched" : "used " + cap(what); return h("div", {class: "row"}, when(+t), h("div", {class: "grow"}, site ? h("b", {}, "You (website)") : who(byId, by), " ", site ? cap(what.replace(/^(BAN|MUTE) (\d+)/, (x, a, m) => a + " " + span(m))) + (name ? ": " : "") : text + " ", name && who(id, name), m && m[2] && !site ? " for " + span(m[2]) : "", room && h("small", {}, "Lobby " + room)), h("span", {class: "tag " + (site ? "b" : kind === "P" ? "r" : "y")}, site ? "Website" : kind === "P" ? "Punishment" : "Power")); }
+const NEW = "Shows up once players have version 2.46.";
+
+// ---- the pages
+const TABS = {home: "Home", servers: "Servers", players: "Players", reports: "Reports", flags: "Anti-cheat", log: "Staff log", buys: "Purchases", devices: "Browsers"};
+let tab = "home", asked = 0, sort = "LastSeen", loaded = [];
+const nav = $("nav"); for (const k in TABS) nav.append(h("button", {"data-t": k, onclick: () => open(k)}, TABS[k])); nav.append(h("button", {class: "last", onclick: () => lock("")}, "Lock"));
+function badge(k, n) { const b = nav.querySelector("[data-t=" + k + "]"); b.querySelector(".n")?.remove(); if (n) b.append(h("span", {class: "n"}, n)); }
+const head = (t, ...tools) => h("header", {}, h("h2", {}, t), h("div", {class: "tools"}, ...tools, h("button", {onclick: () => open(tab)}, "Refresh")));
+
+const PAGE = {
+  async home() {
+    const r = await ask("home"), inRooms = new Set(r.servers.flatMap(s => s.who.map(w => w.split("|")[1] || w))), on = r.seen.filter(p => now() - p[2] < 360); on.forEach(p => inRooms.add(p[0]));
+    const flags = r.flags.map(l => flagRowData(l, false)).concat(r.reports.filter(cheat).map(l => flagRowData(l, true))), reports = r.reports.filter(l => !cheat(l)), open_ = reports.filter(l => !l[3]).length, openF = flags.filter(f => !f.l[3]).length;
+    badge("reports", open_); badge("flags", openF); const money = r.buys.reduce((s, l) => s + (PRICE[l[2].split("|")[1]] || 0), 0);
+    const tile = (n, t, to) => h("button", {class: "tile", onclick: () => open(to)}, h("b", {}, n), h("span", {}, t));
+    const feed = [...reports.map(l => [parseInt(l[2]), () => reportRow(l)]), ...flags.map(f => [parseInt(f.l[2]), () => flagRow(f.l, false, f.old)]), ...r.buys.map(l => [parseInt(l[2]), () => buyRow(l)])].sort((a, b) => b[0] - a[0]).slice(0, 14).map(x => x[1]());
+    return [head("Home"), h("div", {class: "tiles"}, tile(inRooms.size + (on.length === 100 ? "+" : ""), "playing now", "servers"), tile(r.servers.length, "servers up", "servers"), tile(open_, "new reports", "reports"), tile(openF, "anti-cheat flags", "flags"), tile("$" + money.toFixed(2), r.buys.length + (r.buys.length === 1 ? " bundle sold" : " bundles sold"), "buys")),
+      h("div", {class: "two"}, h("section", {}, h("h3", {}, "What happened"), list(feed, "Nothing in the last 7 days.")), h("section", {}, h("h3", {}, "Top wins"), list(r.wins.map((p, i) => h("div", {class: "row"}, h("span", {class: "px dim"}, i + 1), h("div", {class: "grow"}, who(p[0], p[1])), h("b", {}, p[2]))), "No wins yet. " + NEW)))];
+  },
+  async servers() {
+    const r = await ask("servers");
+    return [head("Servers"), r.servers.length ? h("div", {class: "servers"}, r.servers.map(s => h("div", {class: "srv"}, h("h3", {}, s.code, h("span", {class: "tag " + (s.priv ? "y" : "g")}, s.priv ? "Private" : "Public")), h("div", {class: "dim"}, s.who.length + " of " + s.max + " players", s.region && ", " + s.region.toUpperCase(), s.v && ", v" + s.v), h("ul", {}, s.who.map(w => { const [n, id, at] = w.split("|"); return h("li", {}, who(id, n), h("span", {class: "dim"}, cap(at))); }))))) : list([], "No servers are up right now. " + NEW)];
+  },
+  async players() {
+    const box = h("div"), q = h("input", {type: "search", placeholder: "Name or PlayFab ID", "aria-label": "Find a player"}), draw = () => { const s = q.value.trim().toLowerCase(), l = loaded.filter(p => !s || (p[1] || "").toLowerCase().includes(s) || p[0].toLowerCase() === s); box.replaceChildren(list(l.map(p => { const on = sort === "LastSeen" && now() - p[2] < 360; return h("div", {class: "row"}, h("div", {class: "grow"}, sort === "LastSeen" && h("span", {class: "dot" + (on ? " on" : "")}), who(p[0], p[1])), sort === "LastSeen" ? h("span", {class: "when"}, on ? "Playing now" : ago(p[2])) : h("b", {}, p[2] + (sort === "Wins" ? " wins" : " reports"))); }), s ? "Nobody in this list. Press Find to look through every player for that exact name." : "Nobody yet. " + NEW)); };
+    const more = h("button", {onclick: async () => { more.disabled = true; const r = await ask("players", {by: sort, from: loaded.length}).catch(() => null); more.disabled = false; if (!r) return; loaded = loaded.concat(r.players); more.hidden = r.players.length < 100; draw(); }}, "Show 100 more");
+    const find = async () => { const s = q.value.trim(); if (!s) return; if (/^[0-9A-Fa-f]{12,20}$/.test(s)) return player(s.toUpperCase()); try { const d = await post("/Client/GetAccountInfo", {TitleDisplayName: s}); player(d.AccountInfo.PlayFabId); } catch (e) { toast("Nobody has exactly that name.", true); } };
+    q.addEventListener("input", draw); q.addEventListener("keydown", e => { if (e.key === "Enter") find(); });
+    const by = pick("by", [["LastSeen", "Last played"], ["Wins", "Most wins"], ["Reports", "Most reported"]], sort); by.style.width = "auto"; by.setAttribute("aria-label", "Order"); by.addEventListener("change", () => { sort = by.value; open("players"); });
+    loaded = (await ask("players", {by: sort})).players; more.hidden = loaded.length < 100; draw(); return [head("Players", by, q, h("button", {class: "go", onclick: find}, "Find")), box, h("p", {}, more)];
+  },
+  async reports() { const l = (await ask("reports")).list.filter(x => !cheat(x)); badge("reports", l.filter(x => !x[3]).length); return [head("Player reports"), list(l.map(x => reportRow(x, true)), "No reports in the last 30 days.")]; },
+  async flags() { const [f, r] = await Promise.all([ask("flags"), ask("reports")]), l = f.list.map(x => flagRowData(x, false)).concat(r.list.filter(cheat).map(x => flagRowData(x, true))).sort((a, b) => parseInt(b.l[2]) - parseInt(a.l[2])); badge("flags", l.filter(x => !x.l[3]).length); return [head("Anti-cheat flags"), list(l.map(x => flagRow(x.l, true, x.old)), "The anti-cheat has not removed anybody.")]; },
+  async log() { const all = (await ask("log")).log.split("\n").filter(Boolean), box = h("div"), sel = pick("kind", [["", "Everything"], ["P", "Punishments"], ["M", "Powers used"], ["W", "From this website"]], ""); sel.style.width = "auto"; sel.setAttribute("aria-label", "Show"); const draw = () => { const v = sel.value, l = all.filter(x => { const f = x.split("|"), w = f[6] === "WEBSITE"; return !v || (v === "W" ? w : !w && f[1] === v); }); box.replaceChildren(list(l.map(logRow), "Nothing here. Staff do not show up until they do something.")); }; sel.addEventListener("change", draw); draw(); return [head("Staff log", sel), box]; },
+  async buys() { const r = await ask("buys"), by = {}; r.list.forEach(l => { const k = l[2].split("|")[1]; by[k] = (by[k] || 0) + 1; }); return [head("Bundle purchases"), h("div", {class: "tiles"}, ITEMS.bundles.map(([k, n]) => h("div", {class: "tile"}, h("b", {}, by[k] || 0), h("span", {}, n)))), list(r.list.map(buyRow), "No purchases yet. " + NEW), h("p", {class: "dim"}, "Players' games report these after Meta confirms them. The real money totals, refunds included, are on your Meta dashboard.")]; },
+  async devices() { const r = await ask("devices"); badge("devices", r.devices.filter(d => !d.ok).length); return [head("Browsers"), h("p", {class: "dim"}, "Only approved browsers can use this panel, even with the right code. If you do not know one, remove it and change your code."), list(r.devices.map(d => h("div", {class: "row"}, h("div", {class: "grow"}, h("b", {}, d.name), d.me && " (this one)", h("small", {}, "Last code typed " + ago(d.seen))), d.ok ? h("span", {class: "tag g"}, "Approved") : h("button", {class: "go", onclick: async () => { if (await sure("Approve this browser?", d.name + " will be able to ban players and give items, just like you.", "Approve") && await act("device", {id: d.id, ok: 1}, "Approved.")) open("devices"); }}, "Approve"), !d.me && h("button", {class: "bad", onclick: async () => { if (await act("device", {id: d.id}, "Removed.")) open("devices"); }}, "Remove"))), "")]; }
+};
+function flagRowData(l, old) { return {l, old}; }
+async function open(t, quiet) {
+  const n = ++asked; tab = t; for (const b of nav.children) b.dataset.t === t ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  if (!quiet) $("main").replaceChildren(head(TABS[t]), h("p", {class: "dim"}, "Loading..."));
+  try { const p = await PAGE[t](); if (n === asked) $("main").replaceChildren(...p); } catch (e) { if (n === asked && e.message) { if (quiet) toast(e.message, true); else $("main").replaceChildren(head(TABS[t]), list([], e.message)); } }
+}
+
+// ---- one player
+async function player(id) {
+  const d = $("#who"), close = h("button", {onclick: () => d.close()}, "Close"); if (!d.open) { d.replaceChildren(h("div", {class: "in"}, h("div", {class: "btns"}, close), h("p", {class: "dim"}, "Loading..."))); d.showModal(); }
+  let p; try { p = await ask("player", {id}); } catch (e) { d.replaceChildren(h("div", {class: "in"}, h("div", {class: "btns"}, close), h("p", {}, e.message || ""))); return; }
+  const go = async (what, args, said) => { if (await act(what, {...args, id}, said)) player(id); }, nm = p.name || id, ban = p.bans.find(b => b.on), short = p.short > now(), muted = p.muted > now(), owner = p.role.toLowerCase() === "owner", online = now() - (p.stats.LastSeen || 0) < 360;
+  const banFor = pick("banfor", BANS, 1440), banWhy = h("input", {id: "banwhy", maxlength: 100, placeholder: "They see this"}), muteFor = pick("mutefor", MUTES, 60), kind = pick("kind2", [["coins", "Coins"], ["balls", "Balls"], ["item", "Cosmetic"], ["skin", "Ball skin"], ["bundle", "Whole bundle"]], "coins"), val = h("div"), role = pick("role", ROLES.some(r => r[0] === p.role.toLowerCase()) ? ROLES : [[p.role, cap(p.role)], ...ROLES], p.role.toLowerCase());
+  const fill = () => { const k = kind.value; val.replaceChildren(h("label", {for: "gval"}, k === "coins" || k === "balls" ? "How many" : "Which one"), k === "coins" || k === "balls" ? h("input", {id: "gval", type: "number", min: 1, max: 100000, value: 500}) : pick("gval", ITEMS[k === "item" ? "items" : k === "skin" ? "skins" : "bundles"])); }; kind.addEventListener("change", fill); fill();
+  const hist = [...(p.reports || []).map(l => { const f = l.split("|"); return [+f[0], /^ANTI-CHEAT/.test(f[1]) ? "Anti-cheat" : "Report", cap(f[1].replace("ANTI-CHEAT: ", "")) + (f[4] ? ", by " + f[4] : "")]; }), ...(p.flags || []).map(l => { const f = l.split("|"); return [+f[0], "Anti-cheat", cap(f[1])]; }), ...(p.buys || []).map(l => { const f = l.split("|"); return [+f[0], "Bought", nameOfItem[f[1]] || f[1]]; }), ...(p.strikes || []).map(s => [s.t, "Voice strike", cap(s.kind)]), ...p.bans.map(b => [Date.parse(b.from) / 1000, "Ban", (b.why || "") + (b.to ? ", until " + new Date(b.to).toLocaleString() : ", forever") + (b.on ? "" : " (over)")])].sort((a, b) => b[0] - a[0]).slice(0, 40);
+  const fact = (n, t) => h("div", {}, h("b", {}, n), h("span", {}, t));
+  d.replaceChildren(h("div", {class: "in"},
+    h("div", {class: "btns"}, close, h("button", {onclick: () => player(id)}, "Refresh")),
+    h("div", {}, h("h2", {}, nm), h("div", {class: "btns", style: "margin:.5rem 0"}, h("span", {class: "tag " + (online ? "g" : "")}, online ? "Playing now" : "Offline"), p.role && h("span", {class: "tag b"}, (ROLES.find(r => r[0] === p.role.toLowerCase()) || [0, cap(p.role)])[1]), p.creator && h("span", {class: "tag y"}, "Content creator"), (ban || short) && h("span", {class: "tag r"}, "Banned " + (short && !ban ? "until " + new Date(p.short * 1000).toLocaleTimeString() : ban.to ? "until " + new Date(ban.to).toLocaleString() : "forever")), muted && h("span", {class: "tag r"}, "Muted until " + new Date(p.muted * 1000).toLocaleString())), h("code", {}, id)),
+    h("div", {class: "facts"}, fact(p.coins, "coins"), fact(p.balls, "balls"), fact(p.stats.Wins || 0, "wins"), fact(p.owned.length, "cosmetics"), fact(p.skins.length, "ball skins"), fact(p.first ? new Date(p.first).toLocaleDateString() : "?", "first played")),
+    owner ? h("p", {class: "dim"}, "This is the owner, so there is nothing to punish here.") : h("div", {class: "act"}, h("h3", {}, "Punish"), h("div", {class: "pair"}, h("div", {}, h("label", {for: "banfor"}, "Ban for"), banFor), h("div", {}, h("label", {for: "banwhy"}, "Reason"), banWhy)),
+      h("div", {class: "btns"}, h("button", {class: "bad", onclick: async () => { const t = BANS.find(b => b[0] == banFor.value)[1].toLowerCase(); if (await sure("Ban " + nm + "?", t === "forever" ? "They can never play again unless you take the ban off." : "They can't play for " + t + ".", "Ban", true)) go("ban", {minutes: +banFor.value, reason: banWhy.value.trim()}, nm + " is banned."); }}, "Ban"), (ban || short) && h("button", {onclick: () => go("unban", {}, "Ban taken off.")}, "Take the ban off"), h("button", {onclick: () => go("kick", {}, "Kicked. It takes up to a minute.")}, "Kick")),
+      h("div", {class: "pair", style: "align-items:end"}, h("div", {}, h("label", {for: "mutefor"}, "Mute for"), muteFor), h("div", {class: "btns"}, h("button", {onclick: () => go("mute", {minutes: +muteFor.value}, nm + " is muted.")}, "Mute"), muted && h("button", {onclick: () => go("mute", {minutes: 0}, "Unmuted.")}, "Unmute")))),
+    h("div", {class: "act"}, h("h3", {}, "Give"), h("div", {class: "pair"}, h("div", {}, h("label", {for: "kind2"}, "What"), kind), val), h("div", {class: "btns"}, h("button", {class: "go", onclick: () => go("give", {kind: kind.value, value: $("#gval").value}, "Sent. They get it within a minute, or when they next play.")}, "Give"))),
+    !owner && h("div", {class: "act"}, h("h3", {}, "Rank"), h("div", {class: "pair", style: "align-items:end"}, h("div", {}, h("label", {for: "role"}, "Role"), role), h("div", {class: "btns"}, h("button", {onclick: async () => { const t = role.options[role.selectedIndex].text; if (await sure("Make " + nm + " " + t + "?", role.value ? "They get the " + t + " tag and menu." : "Their staff tag and menu go away.", "Save")) go("role", {role: role.value}, "Saved."); }}, "Save role"))), h("div", {class: "btns"}, h("button", {onclick: () => go("creator", {on: p.creator ? 0 : 1}, "Saved.")}, p.creator ? "Take content creator off" : "Make content creator"))),
+    h("section", {}, h("h3", {}, "History"), list(hist.map(x => h("div", {class: "row"}, when(x[0]), h("div", {class: "grow"}, h("b", {}, x[1]), h("small", {}, x[2])))), "Nothing on record.")),
+    p.owned.length > 0 && h("section", {}, h("h3", {}, "Owns"), h("p", {class: "dim"}, p.owned.concat(p.skins).map(i => nameOfItem[i] || i).join(", "))), p.gifts.length > 0 && h("section", {}, h("h3", {}, "Given from here"), h("p", {class: "dim"}, p.gifts.map(g => (nameOfItem[g.v] || g.v + " " + g.k)).join(", ")))));
+}
+</script>
+</body>
+</html>
