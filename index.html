@@ -93,6 +93,7 @@ code{font-size:.9rem;color:var(--dim);overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media(max-width:760px){#app{display:block}nav{position:sticky;height:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:.5rem;z-index:3}nav h1{display:none}nav button{white-space:nowrap;flex:none}nav button[aria-current=page]{box-shadow:inset 0 -3px var(--orange)}nav .last{margin:0}.two{grid-template-columns:1fr}.tools input{width:100%}#who{width:100vw}}
 @media(prefers-reduced-motion:no-preference){#who[open]{animation:in .18s ease-out}@keyframes in{from{transform:translateX(2rem);opacity:0}}}
+.live{display:grid;gap:.6rem}.live p{margin:0}.live canvas{width:100%;height:auto;aspect-ratio:16/9;background:#0008;border-radius:6px;display:block}.live canvas:fullscreen{object-fit:contain;border-radius:0;background:#000}
 .shots{padding:.2rem .9rem 1rem}dialog .shots{padding:.5rem 0}.shots p{margin:.3rem 0}.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.5rem;margin:.4rem 0 .8rem}.strip img{width:100%;height:auto;display:block;border-radius:6px;background:#0008}
 </style>
 </head>
@@ -349,6 +350,35 @@ function shotBox(id, name) {
       h("div", {class: "btns"}, h("button", {class: "bad", onclick: async () => { if (await sure("Delete these pictures?", "They are gone for good.", "Delete", true) && await act("dropshots", {id}, "Pictures deleted.")) box.replaceChildren(h("p", {class: "dim"}, "Deleted.")); }}, "Delete the pictures")));
   })(); return box;
 }
+// ---- looking through a player's eyes: their game sends sheets of eight small pictures (four a second), played here one after the other
+function liveBox(id, name) {
+  const W = 480, H = 270, box = h("div", {class: "live"}), screen = h("canvas", {width: W, height: H, role: "img", "aria-label": "What " + name + " sees in the game"}), say = h("p", {class: "dim", role: "status"}), dot = h("span", {class: "tag y"}, "Starting"), c = screen.getContext("2d"), began = now(), q = [];
+  let on = true, last = 0, got = 0, drew = 0, fails = 0, timer2 = 0;
+  const seen = () => { const d = box.closest("dialog"); return box.isConnected && (!d || d.open); };
+  const stop = why => { if (!on) return; on = false; clearInterval(timer2); ask("unwatch", {id}).catch(() => {}); dot.className = "tag"; dot.textContent = "Stopped"; say.textContent = why || "You stopped watching."; off.replaceWith(h("button", {class: "go", onclick: () => box.replaceWith(liveBox(id, name))}, "Watch again")); };
+  const off = h("button", {class: "bad", onclick: () => stop()}, "Stop watching"), big = h("button", {onclick: () => screen.requestFullscreen && screen.requestFullscreen().catch(() => {})}, "Full screen");
+  const note = () => {
+    if (!on) return; const age = now() - got, wait = now() - began;
+    if (got && age < 9) { dot.className = "tag g"; dot.textContent = "Live"; say.textContent = "About 5 seconds behind."; }
+    else if (got) { dot.className = "tag y"; dot.textContent = "Paused"; say.textContent = "No picture for " + Math.round(age) + " seconds. They took the headset off, closed the game, or their internet is slow."; }
+    else say.textContent = wait < 35 ? "Asking their game. This takes up to 20 seconds." : "Nothing yet. Their game has to be open, and version 2.77 or newer.";
+  };
+  const look = async () => {
+    let first = true;
+    while (on) {
+      if (!seen()) return stop(); const t = Date.now();
+      try {
+        const r = await ask("watch", first ? {id, go: 1} : {id}); if (r.answer !== "OK") throw Error(r.answer === "WHAT?" ? "The new server script is not on PlayFab yet." : cap(r.answer)); first = false; fails = 0;
+        if (on && r.u && r.t !== last && /^https:\/\//.test(r.u)) { last = r.t; const p = new Image(); p.referrerPolicy = "no-referrer"; p.onload = () => { if (!on) return; got = now(); for (let i = 0; i < 8; i++) q.push([p, i]); if (q.length > 24) q.splice(0, q.length - 16); }; p.src = r.u; }
+      } catch (e) { if (!e.message) return stop(); if (++fails > 4) return stop(e.message); }
+      note(); await new Promise(ok => setTimeout(ok, Math.max(400, 1500 - (Date.now() - t))));
+    }
+  };
+  // a little faster when pictures pile up, a little slower when the next sheet is late
+  timer2 = setInterval(() => { const t = Date.now(), gap = q.length > 12 ? 190 : q.length < 4 ? 300 : 250; if (!q.length || t - drew < gap) return; drew = t; const [p, i] = q.shift(); c.drawImage(p, i % 2 * W, (i >> 1) * H, W, H, 0, 0, W, H); }, 30);
+  box.append(h("div", {class: "left"}, h("h3", {}, "Watching " + name), dot), screen, say, h("div", {class: "btns"}, off, big), h("p", {class: "dim"}, name + " does not know you are watching \u2014 no notice, no mark on screen. You only see the game, never their room, and there is no sound. It goes in the staff log so other staff can see it."));
+  note(); setTimeout(look); return box;
+}
 const shotRow = l => { const f = l[2].split("|"), more = h("div"), b = h("button", {onclick: () => { if (more.firstChild) { more.replaceChildren(); b.textContent = "See pictures"; } else { more.replaceChildren(shotBox(l[0], l[1] || l[0])); b.textContent = "Hide"; } }}, "See pictures"); return h("div", {}, h("div", {class: "row"}, when(+f[0]), h("div", {class: "grow"}, who(l[0], l[1]), " was flagged for ", h("b", {}, cap(f[1])), h("small", {}, f[2] ? "Lobby " + f[2] : "")), b), more); };
 async function open(t, quiet) {
   const n = ++asked; tab = t; for (const b of nav.children) b.dataset.t === t ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
@@ -369,6 +399,7 @@ async function player(id) {
     h("div", {class: "btns"}, close, h("button", {onclick: () => player(id)}, "Refresh")),
     h("div", {}, h("h2", {}, nm), h("div", {class: "btns", style: "margin:.5rem 0"}, h("span", {class: "tag " + (online ? "g" : "")}, online ? "Playing now" + (p.at ? " in " + p.at : "") : "Offline"), p.role && h("span", {class: "tag b"}, (ROLES.find(r => r[0] === p.role.toLowerCase()) || [0, cap(p.role)])[1]), p.creator && h("span", {class: "tag y"}, "Content creator"), p.mods === 1 && h("span", {class: "tag b"}, "Mod menu"), (ban || short) && h("span", {class: "tag r"}, (p.bans.some(b => b.on && b.net) ? "Internet banned " : "Banned ") + (short && !ban ? "until " + new Date(p.short * 1000).toLocaleTimeString() : ban.to ? "until " + new Date(ban.to).toLocaleString() : "forever")), muted && h("span", {class: "tag r"}, "Muted until " + new Date(p.muted * 1000).toLocaleString())), h("code", {}, id)),
     h("div", {class: "facts"}, fact(p.coins, "coins"), fact(p.balls, "balls"), fact(p.stats.Wins || 0, "wins"), fact(levelOf(p.xp || 0), "level"), fact(p.owned.length, "cosmetics"), fact(p.skins.length, "ball skins"), fact(p.first ? new Date(p.first).toLocaleDateString() : "?", "first played")),
+    online && h("div", {class: "act"}, h("h3", {}, "Watch live"), h("p", {class: "dim", style: "margin:0"}, "See the game through " + nm + "\u2019s eyes."), h("div", {class: "btns"}, h("button", {class: "go", onclick: ev => ev.currentTarget.closest(".act").replaceChildren(liveBox(id, nm))}, "Watch live"))),
     h("div", {class: "act"}, h("h3", {}, "Say something to " + nm), w.box, h("div", {class: "btns"}, h("button", {class: "go", onclick: say}, "Send")), waits.filter(m => m.k === "msg" || m.k === "warn").length > 0 && h("p", {class: "dim", style: "margin:0"}, "Not seen yet: " + waits.filter(m => m.k === "msg" || m.k === "warn").map(m => "\u201c" + m.v + "\u201d").join(", "))),
     owner ? h("p", {class: "dim"}, "This is the owner, so there is nothing to punish here.") : h("div", {class: "act"}, h("h3", {}, "Punish"), h("div", {class: "pair"}, h("div", {}, h("label", {for: "banfor"}, "Ban for"), banFor), h("div", {}, h("label", {for: "banwhy"}, "Reason"), banWhy)),
       h("div", {class: "btns"}, h("button", {class: "bad", onclick: async () => { const t = BANS.find(b => b[0] == banFor.value)[1].toLowerCase(); if (await sure("Ban " + nm + "?", t === "forever" ? "They can never play again unless you take the ban off." : "They can't play for " + t + ".", "Ban", true)) go("ban", {minutes: +banFor.value, reason: banWhy.value.trim()}, nm + " is banned."); }}, "Ban"), (ban || short) && h("button", {onclick: () => go("unban", {}, "Ban taken off.")}, "Take the ban off"), h("button", {onclick: () => go("kick", {}, "Kicked. It takes about 15 seconds.")}, "Kick")),
